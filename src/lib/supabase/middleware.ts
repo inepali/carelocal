@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { getDomainKey, type DomainKey } from '@/lib/domain-config'
 import { siteUrl } from '@/lib/site'
+import { isApproved, PENDING_APPROVAL_PATH } from '@/lib/account-approval'
 import { canAccessDomain, WRONG_DOMAIN_ERROR, ACCOUNT_DISABLED_ERROR, CENTER_DISABLED_ERROR } from '@/lib/supabase/user-domain'
 
 export async function updateSession(request: NextRequest) {
@@ -126,6 +127,17 @@ export async function updateSession(request: NextRequest) {
       supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
       return redirect
     }
+  }
+
+  // 2c. Approval gate: new sign-ups wait on /pending-approval until a super admin approves them.
+  // getUser() above reads the account from the auth server, so an approval takes effect on the next request.
+  if (user && !isApproved(user) && (isCenterRoute || isStaffRoute || isMobilePortal)) {
+    const url = request.nextUrl.clone()
+    url.pathname = PENDING_APPROVAL_PATH
+    url.search = ''
+    const redirect = NextResponse.redirect(url)
+    supabaseResponse.cookies.getAll().forEach(cookie => redirect.cookies.set(cookie))
+    return redirect
   }
 
   // 3. Vertical Lock: accounts may only use the vertical (childcare/healthcare/senior) they signed up on

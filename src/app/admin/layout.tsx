@@ -18,8 +18,10 @@ import {
   MapPin,
   LifeBuoy,
   ListChecks,
-  Star
+  Star,
+  UserCheck
 } from 'lucide-react'
+import { countPendingSignups } from '@/app/actions/account-approval.actions'
 
 export default function AdminLayout({
   children,
@@ -31,6 +33,12 @@ export default function AdminLayout({
   const supabase = createClient()
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [userEmail, setUserEmail] = useState<string | null>(null)
+  const [pendingSignups, setPendingSignups] = useState(0)
+
+  // Badge on "New Sign-ups"; refreshed on navigation so it drops after approving
+  useEffect(() => {
+    countPendingSignups().then(setPendingSignups).catch(() => {})
+  }, [pathname])
 
   useEffect(() => {
     async function getUser() {
@@ -49,6 +57,7 @@ export default function AdminLayout({
 
   const navItems = [
     { name: 'Overview', href: '/admin/dashboard', icon: LayoutDashboard },
+    { name: 'New Sign-ups', href: '/admin/signups', icon: UserCheck, badge: pendingSignups },
     { name: 'Centers', href: '/admin/centers', icon: Building2 },
     { name: 'Metro Areas', href: '/admin/metros', icon: MapPin },
     { name: 'State Documents', href: '/admin/states', icon: ListChecks },
@@ -105,6 +114,9 @@ export default function AdminLayout({
                 >
                   <item.icon className={`w-5 h-5 ${isActive ? 'text-blue-400' : 'text-slate-500'}`} />
                   {item.name}
+                  {'badge' in item && !!item.badge && (
+                    <span className="ml-auto min-w-[1.5rem] px-1.5 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-black text-center">{item.badge}</span>
+                  )}
                 </Link>
               )
             })}

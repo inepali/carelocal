@@ -8,11 +8,7 @@ import { Eye, EyeOff, ArrowRight, Loader2, Building2, User } from 'lucide-react'
 import { getDomainConfig, getDomainKey, type DomainKey } from '@/lib/domain-config'
 import { EMPLOYMENT_CLASS_LABELS, type EmploymentClass } from '@/lib/types'
 import { pickUtm, recallUtm } from '@/lib/attribution'
-
-/** A same-site path from ?redirect=, or null (never an absolute URL or a protocol-relative "//host") */
-function safeRedirect(value: string | null) {
-  return value && value.startsWith('/') && !value.startsWith('//') && !value.startsWith('/\\') ? value : null
-}
+import { PENDING_APPROVAL_PATH } from '@/lib/account-approval'
 
 function RegisterForm() {
   const router = useRouter()
@@ -122,6 +118,7 @@ function RegisterForm() {
           first_name: firstName,
           last_name: lastName,
           email,
+          phone: phone.trim() || null,
           city,
           zip,
           metro_area_id: metroId,
@@ -149,8 +146,8 @@ function RegisterForm() {
         }
       }
 
-      const redirect = safeRedirect(searchParams.get('redirect'))
-      router.push(redirect && redirect.startsWith('/staff') ? redirect : '/staff/shifts')
+      // Every new account waits for a super admin to approve it
+      router.push(PENDING_APPROVAL_PATH)
 
     } else {
       // ── CENTER REGISTRATION ──
@@ -195,7 +192,8 @@ function RegisterForm() {
       // No subscription yet: the database starts every new center on the 3-month Free Trial tier
       // (subscription_tier 'trial', status 'trialing'). They upgrade from About → Subscription.
 
-      router.push('/center/dashboard')
+      // Every new account waits for a super admin to approve it
+      router.push(PENDING_APPROVAL_PATH)
     }
   }
 
