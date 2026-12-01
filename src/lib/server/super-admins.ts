@@ -72,7 +72,7 @@ export async function setSuperAdminFlag(userId: string, isSuperAdmin: boolean) {
   const db = admin()
   const { data: target, error: readError } = await db.auth.admin.getUserById(userId)
   if (readError || !target?.user) return readError?.message || 'Account not found'
-  const meta = { ...(target.user.app_metadata ?? {}), is_super_admin: isSuperAdmin }
+  const meta: Record<string, unknown> = { ...(target.user.app_metadata ?? {}), is_super_admin: isSuperAdmin }
   // A super admin never waits on sign-up approval
   if (isSuperAdmin) meta.approval_status = 'approved'
   const { error } = await db.auth.admin.updateUserById(userId, { app_metadata: meta })
