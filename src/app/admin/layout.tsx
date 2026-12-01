@@ -19,8 +19,11 @@ import {
   LifeBuoy,
   ListChecks,
   Star,
-  UserCheck
+  UserCheck,
+  KeyRound,
+  AlertTriangle
 } from 'lucide-react'
+import { getMyOpenRequests } from '@/app/actions/super-admins.actions'
 import { countPendingSignups } from '@/app/actions/account-approval.actions'
 
 export default function AdminLayout({
@@ -36,8 +39,10 @@ export default function AdminLayout({
   const [pendingSignups, setPendingSignups] = useState(0)
 
   // Badge on "New Sign-ups"; refreshed on navigation so it drops after approving
+  const [myRequests, setMyRequests] = useState(0)
   useEffect(() => {
     countPendingSignups().then(setPendingSignups).catch(() => {})
+    getMyOpenRequests().then(r => setMyRequests(r.length)).catch(() => {})
   }, [pathname])
 
   useEffect(() => {
@@ -65,6 +70,7 @@ export default function AdminLayout({
     { name: 'Support Tickets', href: '/admin/support', icon: LifeBuoy },
     { name: 'Care Score Reviews', href: '/admin/reviews', icon: Star },
     { name: 'Subscriptions', href: '/admin/billing', icon: CreditCard },
+    { name: 'Super Admins', href: '/admin/super-admins', icon: KeyRound, badge: myRequests },
     { name: 'System Settings', href: '/admin/settings', icon: Settings },
   ]
 
@@ -167,6 +173,13 @@ export default function AdminLayout({
         </header>
 
         <div className="p-8">
+          {myRequests > 0 && pathname !== '/admin/super-admins' && (
+            <Link href="/admin/super-admins" className="mb-6 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm font-bold text-amber-800 hover:bg-amber-100">
+              <AlertTriangle className="w-5 h-5 text-amber-600" />
+              {myRequests === 1 ? 'A change to your super admin account needs your response.' : `${myRequests} changes to your super admin account need your response.`}
+              <span className="ml-auto underline">Review</span>
+            </Link>
+          )}
           {children}
         </div>
       </main>
